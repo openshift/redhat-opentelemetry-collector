@@ -1,0 +1,27 @@
+# The name of this Service is the name the senders verify the gateway by, and
+# it is in the certificate the test made.
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: k8sauth-authn-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+spec:
+  selector:
+    app.kubernetes.io/name: opentelemetry-collector
+    app.kubernetes.io/instance: gateway
+  ports:
+  - name: otlp-grpc
+    port: 4317
+    targetPort: 4317
+  - name: otlp-http
+    port: 4318
+    targetPort: 4318
+  # The receivers that take a token for the gateway's own audience.
+  - name: audience-grpc
+    port: 4327
+    targetPort: 4327
+  - name: audience-http
+    port: 4328
+    targetPort: 4328

@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: k8sauth-authn-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opentelemetry-collector
+      app.kubernetes.io/instance: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: opentelemetry-collector
+        app.kubernetes.io/instance: gateway
+        app.kubernetes.io/part-of: k8sauth-e2e
+    spec:
+      serviceAccountName: gateway
+      containers:
+      - name: opentelemetry-collector
+        image: {{ .Image }}
+        # The image is loaded into the cluster, not pulled from a registry.
+        imagePullPolicy: Never
+        # The collector is the entrypoint of the image and a configuration path
+        # its command, so only that path is replaced here.
+        args: ["--config=/conf/relay.yaml"]
+        ports:
+        - name: otlp-grpc
+          containerPort: 4317
+        - name: otlp-http
+          containerPort: 4318
+        # The receivers that take a token for the gateway's own audience.
+        - name: audience-grpc
+          containerPort: 4327
+        - name: audience-http
+          containerPort: 4328
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 13133
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 13133
+        resources:
+          # The requests are small on purpose: without them Kubernetes takes
+          # the limits as the requests, and the pods of a test do not fit on a
+          # small node.
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        volumeMounts:
+        - name: config
+          mountPath: /conf
+        - name: cert
+          mountPath: /certs
+          readOnly: true
+      volumes:
+      - name: config
+        configMap:
+          name: gateway-config
+      - name: cert
+        secret:
+          secretName: gateway-cert

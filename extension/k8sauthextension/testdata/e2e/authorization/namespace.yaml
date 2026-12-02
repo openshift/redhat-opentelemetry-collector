@@ -1,0 +1,12 @@
+# The collectors of the authorization test live in this namespace: the gateway
+# and both senders. Deleting it takes them with it. The test ID is in the name:
+# two runs never share a namespace.
+#
+# One object per file: the manifest helper creates one object per manifest, so
+# the three namespaces of this test are three files.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8sauth-authz-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e

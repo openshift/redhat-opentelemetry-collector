@@ -1,0 +1,10 @@
+# A destination of the test, not a place anything runs. It is the namespace the
+# fixed access check of the gateway asks about and the one the tenant-a cases
+# name in their header, and the one namespace a sender of this test may write
+# to: the RoleBinding under rbac/ is in here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8sauth-team-a-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e

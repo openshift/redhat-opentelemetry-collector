@@ -1,0 +1,21 @@
+# The kind configuration of contrib's e2e workflow, copied from
+# .github/workflows/configs/e2e-kind-config.yaml of
+# open-telemetry/opentelemetry-collector-contrib.
+#
+# The node label `foo: too` of that file is left out here: it belongs to the
+# e2e test of the k8sattributes processor and has no meaning for these tests.
+#
+# serverTLSBootstrap makes the kubelet ask for a serving certificate instead of
+# signing one itself. Nothing signs that request on its own, so the request has
+# to be approved after the cluster is up, or no pod log can be read. The README
+# next to this file has the command.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  ipFamily: ipv4
+kubeadmConfigPatches:
+  - |
+    kind: KubeletConfiguration
+    serverTLSBootstrap: true
+nodes:
+  - role: control-plane

@@ -1,0 +1,12 @@
+# The CA of the test, with which this sender verifies the gateway. binaryData
+# carries it base64-encoded, which is what the template value holds, so the PEM
+# text needs no indenting here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sender-{{ .Sender }}-ca
+  namespace: k8sauth-authz-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+binaryData:
+  ca.crt: {{ .CACert }}

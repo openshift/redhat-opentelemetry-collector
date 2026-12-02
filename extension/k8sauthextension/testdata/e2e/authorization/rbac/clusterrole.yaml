@@ -1,0 +1,17 @@
+# What the access check of the gateway asks Kubernetes RBAC about: may the
+# sender create "traces" of the API group telemetry.opentelemetry.io in the
+# destination namespace. No such resource has to exist; RBAC only compares the
+# names.
+#
+# The role is cluster-wide, so its name carries the test ID: it is shared with
+# every other run.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: k8sauth-traces-writer-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+rules:
+- apiGroups: ["telemetry.opentelemetry.io"]
+  resources: ["traces"]
+  verbs: ["create"]

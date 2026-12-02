@@ -1,0 +1,18 @@
+# The extension asks the Kubernetes API server about every token
+# (TokenReview), which system:auth-delegator allows. The binding is
+# cluster-wide, so its name carries the test ID: it is shared with every other
+# run.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: k8sauth-gateway-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: system:auth-delegator
+subjects:
+- kind: ServiceAccount
+  name: gateway
+  namespace: k8sauth-authn-{{ .TestID }}

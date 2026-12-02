@@ -1,0 +1,9 @@
+# The other destination of the test, and the one no sender may write to: there
+# is no RoleBinding in here. The namespace exists so that a denial cannot be
+# the doing of a destination that is not there, but of RBAC alone.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8sauth-team-b-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
