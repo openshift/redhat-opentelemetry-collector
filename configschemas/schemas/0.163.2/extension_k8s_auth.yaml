@@ -1,0 +1,101 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+title: k8s_auth extension configuration
+type: object
+properties:
+    audiences:
+        description: |-
+            Audiences are the audiences a token must be valid for. When it is empty,
+            the extension sends no audience and the API server checks the token
+            against its own audience, which is what token passthrough needs.
+        type: array
+        items:
+            type: string
+    auth_type:
+        description: AuthType selects how the extension reaches the Kubernetes API server.
+        type: string
+    authorization:
+        description: |-
+            Authorization turns on the access check. Without it the extension only
+            authenticates.
+        type: object
+        properties:
+            resource_attributes:
+                description: |-
+                    ResourceAttributes are the resource attributes of the SubjectAccessReview
+                    the extension sends for every authenticated request.
+                type: object
+                properties:
+                    group:
+                        description: Group is the API group of the resource. An empty group is the core group.
+                        type: string
+                    name:
+                        description: Name is the name of the check, the same for every request.
+                        type: string
+                    name_from_header:
+                        description: NameFromHeader names the request header that carries the name.
+                        type: string
+                    namespace:
+                        description: Namespace is the namespace of the check, the same for every request.
+                        type: string
+                    namespace_from_header:
+                        description: NamespaceFromHeader names the request header that carries the namespace.
+                        type: string
+                    resource:
+                        description: Resource is the resource the sender must be allowed to act on.
+                        type: string
+                    verb:
+                        description: Verb is the action the sender must be allowed to take, for example create.
+                        type: string
+                additionalProperties: false
+        additionalProperties: false
+    cache:
+        description: Cache configures how long the answers of the API server are used.
+        type: object
+        properties:
+            failure_ttl:
+                description: |-
+                    FailureTTL is how long an answer that rejects a request is used: a token
+                    the API server did not accept, a denied access check. It is shorter than
+                    TTL, so that a sender whose RBAC was just granted is not kept out for
+                    long. A lifetime of 0 turns the cache off for that kind of answer.
+                type: string
+                pattern: ^(0|[-+]?((\d+(\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h))+)$
+            max_entries:
+                description: |-
+                    MaxEntries is how many answers the cache holds. The least recently used
+                    answer is dropped when it is full, which bounds the memory a sender with
+                    many tokens or many destinations can make the collector use.
+                type: integer
+            ttl:
+                description: |-
+                    TTL is how long an answer that lets a request through is used: an
+                    authenticated token, an allowed access check. It is also how long a
+                    sender keeps getting through after its token was revoked or its RBAC was
+                    taken away, so a longer lifetime trades fewer API calls for a later
+                    effect.
+                type: string
+                pattern: ^(0|[-+]?((\d+(\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h))+)$
+        additionalProperties: false
+    limits:
+        description: Limits configures what the extension asks the API server.
+        type: object
+        properties:
+            burst:
+                description: |-
+                    Burst is how many reviews may be started at the same instant, which is
+                    what carries a collector that was just restarted with a cold cache.
+                type: integer
+            review_timeout:
+                description: |-
+                    ReviewTimeout bounds one API call, so that an API server that does not
+                    answer does not hold requests.
+                type: string
+                pattern: ^(0|[-+]?((\d+(\.\d*)?|\.\d+)(ns|us|µs|μs|ms|s|m|h))+)$
+            reviews_per_second:
+                description: |-
+                    ReviewsPerSecond is how many reviews are started per second, over both
+                    kinds of review and every sender. A request over the limit is rejected
+                    at once; it is never queued, so a sender waits for nothing.
+                type: number
+        additionalProperties: false
+additionalProperties: false

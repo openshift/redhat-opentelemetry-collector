@@ -56,6 +56,7 @@ require (
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/prometheusremotewritereceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/webhookeventreceiver v0.163.0
 	github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zipkinreceiver v0.163.0
+	github.com/openshift/redhat-opentelemetry-collector/extension/k8sauthextension v0.0.0
 	github.com/pavolloffay/opentelemetry-mcp-server/modules/schemagen v0.0.0-20260710124846-8bb49fd6ccc7
 	go.opentelemetry.io/collector/component v1.69.0
 	go.opentelemetry.io/collector/confmap v1.69.0
@@ -572,3 +573,5 @@ require (
 replace go.opentelemetry.io/obi => ../.obi-src
 
 replace go.opentelemetry.io/obi/collector => ../.obi-src/collector
+
+replace github.com/openshift/redhat-opentelemetry-collector/extension/k8sauthextension => ../extension/k8sauthextension

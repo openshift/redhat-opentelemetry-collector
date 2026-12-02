@@ -1,0 +1,9 @@
+# Everything of the authentication test lives in this namespace, so that
+# deleting it takes the whole test with it. The test ID is in the name: two runs
+# never share a namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: k8sauth-authn-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e

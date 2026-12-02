@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sender-{{ .Sender }}
+  namespace: k8sauth-authz-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: opentelemetry-collector
+      # The instance carries the sender, so that this selector never matches
+      # the pod of the other sender.
+      app.kubernetes.io/instance: sender-{{ .Sender }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: opentelemetry-collector
+        app.kubernetes.io/instance: sender-{{ .Sender }}
+        app.kubernetes.io/part-of: k8sauth-e2e
+    spec:
+      serviceAccountName: sender-{{ .Sender }}
+      containers:
+      # The collector that presents the token of this pod to the gateway.
+      - name: opentelemetry-collector
+        image: {{ .Image }}
+        # The image is loaded into the cluster, not pulled from a registry.
+        imagePullPolicy: Never
+        args: ["--config=/conf/relay.yaml"]
+        resources:
+          # The requests are small on purpose: without them Kubernetes takes
+          # the limits as the requests, and the pods of a test do not fit on a
+          # small node.
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+        volumeMounts:
+        - name: config
+          mountPath: /conf
+        - name: gateway-ca
+          mountPath: /certs
+          readOnly: true
+      # One trace per second into the collector of this pod, for as long as the
+      # test runs. Export failures are not fatal, so that the container keeps
+      # going while the collector of this pod starts.
+      - name: telemetrygen
+        image: {{ .TelemetrygenImage }}
+        args:
+        - traces
+        - --otlp-insecure
+        - --otlp-endpoint=localhost:4317
+        - --rate=1
+        - --duration=36000s
+        - --allow-export-failures
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            cpu: 100m
+            memory: 64Mi
+      volumes:
+      - name: config
+        configMap:
+          name: sender-{{ .Sender }}-config
+      - name: gateway-ca
+        configMap:
+          name: sender-{{ .Sender }}-ca

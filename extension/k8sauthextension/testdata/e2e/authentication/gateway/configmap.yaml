@@ -1,0 +1,125 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  namespace: k8sauth-authn-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+data:
+  relay.yaml: |
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+
+      # A short cache lifetime keeps a token that stopped being valid from
+      # getting through for long. The test waits for the token of a deleted pod
+      # to be rejected, which takes this lifetime plus what the API server
+      # keeps an accepted token for.
+      k8s_auth:
+        cache:
+          ttl: 5s
+
+      # The second pair of receivers takes a token for one audience of its own.
+      # The API server is not that audience, so a token for it is no token for
+      # the receivers above, and the other way round.
+      k8s_auth/audience:
+        audiences: [{{ .GatewayAudience }}]
+
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth
+          http:
+            endpoint: 0.0.0.0:4318
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth
+      otlp/audience:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4327
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth/audience
+          http:
+            endpoint: 0.0.0.0:4328
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth/audience
+
+    processors:
+      # Stamps the identity the extension verified on the data. An attribute
+      # the request has no value for is left out: upsert with from_context
+      # skips an action whose context holds nothing, so a value a sender set
+      # itself under such a key would stay. The senders of these tests set none
+      # of these keys, so every value the test reads is the gateway's.
+      resource/identity:
+        attributes:
+        - key: auth.subject
+          action: upsert
+          from_context: auth.subject
+        - key: auth.membership
+          action: upsert
+          from_context: auth.membership
+        - key: auth.uid
+          action: upsert
+          from_context: auth.uid
+        - key: auth.k8s.namespace.name
+          action: upsert
+          from_context: auth.k8s.namespace.name
+        - key: auth.k8s.serviceaccount.name
+          action: upsert
+          from_context: auth.k8s.serviceaccount.name
+        - key: auth.k8s.pod.name
+          action: upsert
+          from_context: auth.k8s.pod.name
+        - key: auth.k8s.pod.uid
+          action: upsert
+          from_context: auth.k8s.pod.uid
+        - key: auth.k8s.node.name
+          action: upsert
+          from_context: auth.k8s.node.name
+        - key: auth.authorized.namespace
+          action: upsert
+          from_context: auth.authorized.namespace
+
+      # Stamps the test ID of this run on everything the gateway forwards. The
+      # case and the sender are the same names in every run, so this is what
+      # tells the sink of the test the data of its own run from the data of a
+      # gateway that an earlier run left behind. The value is quoted because a
+      # test ID of digits only would otherwise arrive as a number.
+      resource/run:
+        attributes:
+        - key: e2e.test
+          value: "{{ .TestID }}"
+          action: upsert
+
+    exporters:
+      # What the gateway accepted goes to the receiver the test runs on the
+      # host that the cluster runs on.
+      otlp/sink:
+        # Quoted: on an IPv6 cluster the address comes bracketed, which YAML
+        # would otherwise read as the start of a list.
+        endpoint: "{{ .HostEndpoint }}:4317"
+        tls:
+          insecure: true
+
+    service:
+      extensions: [health_check, k8s_auth, k8s_auth/audience]
+      pipelines:
+        traces:
+          receivers: [otlp, otlp/audience]
+          processors: [resource/identity, resource/run]
+          exporters: [otlp/sink]

@@ -1,0 +1,50 @@
+k8s_auth:
+
+k8s_auth/audience:
+  auth_type: kubeConfig
+  audiences:
+    - otel-gateway
+
+k8s_auth/cache:
+  cache:
+    ttl: 1m
+    failure_ttl: 5s
+    max_entries: 500
+  limits:
+    reviews_per_second: 20
+    burst: 40
+    review_timeout: 2s
+
+# A cache with both lifetimes at zero turns the cache off: every request is
+# reviewed.
+k8s_auth/cache_off:
+  cache:
+    ttl: 0
+    failure_ttl: 0
+
+# An infinite rate is refused: the limiter would let every review through.
+k8s_auth/limits_infinite:
+  limits:
+    reviews_per_second: .inf
+
+k8s_auth/authorization:
+  authorization:
+    resource_attributes:
+      group: telemetry.opentelemetry.io
+      resource: traces
+      verb: create
+      namespace: team-a
+      name: gateway
+
+# An authorization key with nothing under it is refused: it would turn the
+# access check off without a word.
+k8s_auth/authorization_empty:
+  authorization:
+
+k8s_auth/authorization_headers:
+  authorization:
+    resource_attributes:
+      resource: traces
+      verb: create
+      namespace_from_header: x-tenant
+      name_from_header: x-stream
