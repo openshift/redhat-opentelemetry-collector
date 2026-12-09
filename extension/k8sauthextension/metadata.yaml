@@ -1,0 +1,70 @@
+type: k8s_auth
+display_name: Kubernetes Authenticator Extension
+github_project: openshift/redhat-opentelemetry-collector
+
+status:
+  class: extension
+  stability:
+    development: [extension]
+  disable_codecov_badge: true
+
+tests:
+  skip_lifecycle: true
+
+attributes:
+  otelcol.component.id:
+    description: >-
+      The component ID of the extension instance the point came from, for
+      example k8s_auth or k8s_auth/tenant. One collector can run several
+      instances of the extension.
+    type: string
+  outcome:
+    description: What the extension did with the request.
+    type: string
+    enum: [accepted, unauthenticated, denied, limited, error]
+  review:
+    description: Which review the extension asked the Kubernetes API server about.
+    type: string
+    enum: [token, access]
+
+telemetry:
+  metrics:
+    extension_k8s_auth_api_call_duration:
+      enabled: true
+      stability: development
+      description: How long a review call to the Kubernetes API server took.
+      unit: s
+      histogram:
+        value_type: double
+        bucket_boundaries: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10]
+      attributes: [otelcol.component.id, review]
+
+    extension_k8s_auth_cache_hits:
+      enabled: true
+      stability: development
+      description: Number of reviews that were answered from the cache.
+      unit: "{lookup}"
+      sum:
+        value_type: int
+        monotonic: true
+      attributes: [otelcol.component.id, review]
+
+    extension_k8s_auth_cache_misses:
+      enabled: true
+      stability: development
+      description: Number of reviews the cache could not answer.
+      unit: "{lookup}"
+      sum:
+        value_type: int
+        monotonic: true
+      attributes: [otelcol.component.id, review]
+
+    extension_k8s_auth_requests:
+      enabled: true
+      stability: development
+      description: Number of requests the extension accepted or rejected.
+      unit: "{request}"
+      sum:
+        value_type: int
+        monotonic: true
+      attributes: [otelcol.component.id, outcome]
