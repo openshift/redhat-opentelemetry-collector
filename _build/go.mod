@@ -568,3 +568,5 @@ require (
 replace go.opentelemetry.io/obi => ../.obi-src
 
 replace go.opentelemetry.io/obi/collector => ../.obi-src/collector
+
+replace google.golang.org/grpc => google.golang.org/grpc v1.83.2
