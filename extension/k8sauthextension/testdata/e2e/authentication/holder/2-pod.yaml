@@ -1,0 +1,29 @@
+# The pod the test asks for a bound token for, and deletes while the sender is
+# still sending with that token. It does nothing: only its existence keeps the
+# token valid.
+#
+# A pod of its own, not a Deployment: a Deployment would make a new pod after
+# the deletion, and the token would go on being valid for the pod of that name.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: holder
+  namespace: k8sauth-authn-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+spec:
+  serviceAccountName: holder
+  # The token stays valid while the API server still has the pod, so the test
+  # waits for the deletion to finish. A short grace period keeps that wait
+  # short; the container has nothing to finish.
+  terminationGracePeriodSeconds: 1
+  containers:
+  - name: pause
+    image: registry.k8s.io/pause:3.10
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        cpu: 50m
+        memory: 32Mi

@@ -1,0 +1,26 @@
+# The one permission of this test: the service account of the sender named
+# allowed may write to the team-a namespace. Nothing binds the service account
+# of the sender named denied, and nothing binds anyone in the team-b namespace,
+# so every other case of the test is denied by RBAC.
+#
+# The binding is in the destination namespace, while the service account lives
+# in the namespace of the collectors: a RoleBinding grants in the namespace it
+# is in, whoever its subject is.
+#
+# The file sorts behind clusterrole.yaml, which is the order the objects are
+# created in.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: k8sauth-traces-writer
+  namespace: k8sauth-team-a-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: k8sauth-traces-writer-{{ .TestID }}
+subjects:
+- kind: ServiceAccount
+  name: sender-allowed
+  namespace: k8sauth-authz-{{ .TestID }}

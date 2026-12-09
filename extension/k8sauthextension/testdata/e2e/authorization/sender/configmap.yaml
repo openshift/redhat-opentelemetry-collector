@@ -1,0 +1,186 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sender-{{ .Sender }}-config
+  namespace: k8sauth-authz-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+data:
+  relay.yaml: |
+    extensions:
+      # The token of this pod, which the kubelet keeps up to date. Every case
+      # of this test presents it: the token is always good, and what differs is
+      # what RBAC says about the service account it belongs to.
+      bearertokenauth:
+        filename: /var/run/secrets/kubernetes.io/serviceaccount/token
+
+    receivers:
+      # What the telemetrygen container of this pod sends.
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+
+    processors:
+      # Every case is one exporter in a pipeline of its own, and the pipeline
+      # stamps the case and this sender on the data: that is how the test tells
+      # at its sink which exporter of which sender got through the gateway.
+      # What each case is stands with its exporter below, where the destination
+      # and the port it uses are.
+      resource/otlp-fixed:
+        attributes:
+        - key: e2e.case
+          value: otlp/fixed
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+      resource/otlphttp-fixed:
+        attributes:
+        - key: e2e.case
+          value: otlphttp/fixed
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+      resource/otlp-tenant-a:
+        attributes:
+        - key: e2e.case
+          value: otlp/tenant-a
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+      resource/otlphttp-tenant-a:
+        attributes:
+        - key: e2e.case
+          value: otlphttp/tenant-a
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+      resource/otlp-tenant-b:
+        attributes:
+        - key: e2e.case
+          value: otlp/tenant-b
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+      resource/otlphttp-tenant-b:
+        attributes:
+        - key: e2e.case
+          value: otlphttp/tenant-b
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+      resource/otlp-authn-only:
+        attributes:
+        - key: e2e.case
+          value: otlp/authn-only
+          action: upsert
+        - key: e2e.sender
+          value: {{ .Sender }}
+          action: upsert
+
+    exporters:
+      # The receivers whose access check asks about the team-a namespace, the
+      # same destination for every request: only the sender named allowed may
+      # write there.
+      otlp/fixed:
+        endpoint: gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4317
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+      otlphttp/fixed:
+        endpoint: https://gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4318
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+      # The destination named in the header is the team-a namespace, which only
+      # the sender named allowed may write to.
+      otlp/tenant-a:
+        endpoint: gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4327
+        headers:
+          x-tenant: k8sauth-team-a-{{ .TestID }}
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+      otlphttp/tenant-a:
+        endpoint: https://gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4328
+        headers:
+          x-tenant: k8sauth-team-a-{{ .TestID }}
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+      # The destination named in the header is the team-b namespace, which no
+      # sender of this test may write to.
+      otlp/tenant-b:
+        endpoint: gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4327
+        headers:
+          x-tenant: k8sauth-team-b-{{ .TestID }}
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+      otlphttp/tenant-b:
+        endpoint: https://gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4328
+        headers:
+          x-tenant: k8sauth-team-b-{{ .TestID }}
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+      # The receiver that only authenticates: the token of either sender gets
+      # through here.
+      otlp/authn-only:
+        endpoint: gateway.k8sauth-authz-{{ .TestID }}.svc.cluster.local:4337
+        tls:
+          ca_file: /certs/ca.crt
+        auth:
+          authenticator: bearertokenauth
+
+    service:
+      extensions: [bearertokenauth]
+      telemetry:
+        logs:
+          # The test reads the line of a denied exporter out of this log.
+          encoding: json
+          # The collector keeps only the first lines with the same message in a
+          # window by default, and the denied exporters write the same one.
+          sampling:
+            enabled: false
+      pipelines:
+        traces/otlp-fixed:
+          receivers: [otlp]
+          processors: [resource/otlp-fixed]
+          exporters: [otlp/fixed]
+        traces/otlphttp-fixed:
+          receivers: [otlp]
+          processors: [resource/otlphttp-fixed]
+          exporters: [otlphttp/fixed]
+        traces/otlp-tenant-a:
+          receivers: [otlp]
+          processors: [resource/otlp-tenant-a]
+          exporters: [otlp/tenant-a]
+        traces/otlphttp-tenant-a:
+          receivers: [otlp]
+          processors: [resource/otlphttp-tenant-a]
+          exporters: [otlphttp/tenant-a]
+        traces/otlp-tenant-b:
+          receivers: [otlp]
+          processors: [resource/otlp-tenant-b]
+          exporters: [otlp/tenant-b]
+        traces/otlphttp-tenant-b:
+          receivers: [otlp]
+          processors: [resource/otlphttp-tenant-b]
+          exporters: [otlphttp/tenant-b]
+        traces/otlp-authn-only:
+          receivers: [otlp]
+          processors: [resource/otlp-authn-only]
+          exporters: [otlp/authn-only]

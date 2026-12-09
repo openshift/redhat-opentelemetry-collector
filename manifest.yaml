@@ -50,6 +50,7 @@ extensions:
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/googleclientauthextension v0.163.0
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/headerssetterextension v0.163.0
   - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/k8sleaderelector v0.163.0
+  - gomod: github.com/openshift/redhat-opentelemetry-collector/extension/k8sauthextension v0.0.0
 processors:
   - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.163.0
   - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.163.0
@@ -81,3 +82,4 @@ providers:
 replaces:
   - go.opentelemetry.io/obi => ../.obi-src
   - go.opentelemetry.io/obi/collector => ../.obi-src/collector
+  - github.com/openshift/redhat-opentelemetry-collector/extension/k8sauthextension => ../extension/k8sauthextension

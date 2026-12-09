@@ -1,0 +1,154 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway-config
+  namespace: k8sauth-authz-{{ .TestID }}
+  labels:
+    app.kubernetes.io/part-of: k8sauth-e2e
+data:
+  relay.yaml: |
+    extensions:
+      health_check:
+        endpoint: 0.0.0.0:13133
+
+      # No access check: this one only authenticates, which is what tells a
+      # denial apart from a token the gateway did not accept. A key with
+      # nothing under it is the default configuration of the extension.
+      k8s_auth:
+
+      # The destination is the same for every request, so the check answers
+      # "may this sender use this gateway". It is the team-a namespace, which
+      # only the sender named allowed may write to.
+      k8s_auth/fixed:
+        authorization:
+          resource_attributes:
+            group: telemetry.opentelemetry.io
+            resource: traces
+            verb: create
+            namespace: k8sauth-team-a-{{ .TestID }}
+
+      # The sender names the destination namespace in the x-tenant header, and
+      # Kubernetes RBAC decides whether it may write there.
+      k8s_auth/tenant:
+        authorization:
+          resource_attributes:
+            group: telemetry.opentelemetry.io
+            resource: traces
+            verb: create
+            namespace_from_header: x-tenant
+
+    receivers:
+      otlp/fixed:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth/fixed
+          http:
+            endpoint: 0.0.0.0:4318
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth/fixed
+      otlp/tenant:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4327
+            # The extension reads the destination out of a request header, so
+            # the receiver has to pass the headers of the request on.
+            include_metadata: true
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth/tenant
+          http:
+            endpoint: 0.0.0.0:4328
+            include_metadata: true
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth/tenant
+      # Authentication alone, over gRPC: a sender with a good token gets
+      # through here whatever RBAC says about it.
+      otlp/authn-only:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4337
+            tls:
+              cert_file: /certs/server.crt
+              key_file: /certs/server.key
+            auth:
+              authenticator: k8s_auth
+
+    processors:
+      # Stamps the identity the extension verified on the data. An attribute
+      # the request has no value for is left out: upsert with from_context
+      # skips an action whose context holds nothing, so a value a sender set
+      # itself under such a key would stay. The senders of these tests set none
+      # of these keys, so every value the test reads is the gateway's.
+      # auth.authorized.namespace is such an attribute: the request has a value
+      # for it only where the sender named the destination in a header.
+      resource/identity:
+        attributes:
+        - key: auth.subject
+          action: upsert
+          from_context: auth.subject
+        - key: auth.membership
+          action: upsert
+          from_context: auth.membership
+        - key: auth.uid
+          action: upsert
+          from_context: auth.uid
+        - key: auth.k8s.namespace.name
+          action: upsert
+          from_context: auth.k8s.namespace.name
+        - key: auth.k8s.serviceaccount.name
+          action: upsert
+          from_context: auth.k8s.serviceaccount.name
+        - key: auth.k8s.pod.name
+          action: upsert
+          from_context: auth.k8s.pod.name
+        - key: auth.k8s.pod.uid
+          action: upsert
+          from_context: auth.k8s.pod.uid
+        - key: auth.k8s.node.name
+          action: upsert
+          from_context: auth.k8s.node.name
+        - key: auth.authorized.namespace
+          action: upsert
+          from_context: auth.authorized.namespace
+
+      # Stamps the test ID of this run on everything the gateway forwards. The
+      # case and the sender are the same names in every run, so this is what
+      # tells the sink of the test the data of its own run from the data of a
+      # gateway that an earlier run left behind. The value is quoted because a
+      # test ID of digits only would otherwise arrive as a number.
+      resource/run:
+        attributes:
+        - key: e2e.test
+          value: "{{ .TestID }}"
+          action: upsert
+
+    exporters:
+      # What the gateway accepted goes to the receiver the test runs on the
+      # host that the cluster runs on.
+      otlp/sink:
+        # Quoted: on an IPv6 cluster the address comes bracketed, which YAML
+        # would otherwise read as the start of a list.
+        endpoint: "{{ .HostEndpoint }}:4317"
+        tls:
+          insecure: true
+
+    service:
+      extensions: [health_check, k8s_auth, k8s_auth/fixed, k8s_auth/tenant]
+      pipelines:
+        traces:
+          receivers: [otlp/fixed, otlp/tenant, otlp/authn-only]
+          processors: [resource/identity, resource/run]
+          exporters: [otlp/sink]
