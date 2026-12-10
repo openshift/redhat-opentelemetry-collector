@@ -81,3 +81,5 @@ providers:
 replaces:
   - go.opentelemetry.io/obi => ../.obi-src
   - go.opentelemetry.io/obi/collector => ../.obi-src/collector
+  # TRACING-6963: grpc-go >= 1.84 rejects the trace export of Envoy 1.28 (OSSM 2.6), see grpc-go issue 9618.
+  - google.golang.org/grpc => google.golang.org/grpc v1.83.2
