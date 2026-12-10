@@ -1,8 +1,8 @@
-2026-11-17T16:30:49.275Z	INFO	internal/command.go:97	OpenTelemetry Collector Builder	{"version": "v0.163.0+dirty"}
-2026-11-17T16:30:49.275Z	INFO	internal/command.go:102	Using config file	{"path": "manifest.yaml"}
-2026-11-17T16:30:49.277Z	INFO	builder/config.go:292	Using go	{"go-executable": "/usr/bin/go"}
-2026-11-17T16:30:49.281Z	INFO	builder/main.go:110	Sources created	{"path": "./_build"}
-2026-11-17T16:30:49.916Z	INFO	builder/main.go:231	Getting go modules
-2026-11-17T16:30:49.990Z	INFO	builder/main.go:121	Compiling
-2026-11-17T16:30:49.990Z	INFO	builder/main.go:133	Using custom ldflags	{"ldflags": "-w"}
-2026-11-17T16:31:02.476Z	INFO	builder/main.go:153	Compiled	{"binary": "./_build/otelcol"}
+2026-12-10T10:50:54.904+0100	INFO	internal/command.go:97	OpenTelemetry Collector Builder	{"version": "v0.163.0+dirty"}
+2026-12-10T10:50:54.905+0100	INFO	internal/command.go:102	Using config file	{"path": "manifest.yaml"}
+2026-12-10T10:50:54.906+0100	INFO	builder/config.go:292	Using go	{"go-executable": "/home/ploffay/bin/go/bin/go"}
+2026-12-10T10:50:54.910+0100	INFO	builder/main.go:110	Sources created	{"path": "./_build"}
+2026-12-10T10:50:59.254+0100	INFO	builder/main.go:231	Getting go modules
+2026-12-10T10:50:59.325+0100	INFO	builder/main.go:121	Compiling
+2026-12-10T10:50:59.325+0100	INFO	builder/main.go:133	Using custom ldflags	{"ldflags": "-w"}
+2026-12-10T10:53:13.147+0100	INFO	builder/main.go:153	Compiled	{"binary": "./_build/otelcol"}
