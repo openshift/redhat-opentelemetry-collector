@@ -39,8 +39,8 @@ RUN dnf install --installroot=/mnt/rootfs --releasever=9 --setopt=install_weak_d
     dnf clean all && \
     rm -rf /mnt/rootfs/var/cache/*
 # Enable post-quantum cryptography (ML-KEM) via DEFAULT:PQ crypto policy (https://redhat.atlassian.net/browse/OCPSTRAT-3113)
-RUN dnf install --nodocs -y crypto-policies-scripts && \
-    update-crypto-policies --set DEFAULT:PQ && \
+# update-crypto-policies comes from crypto-policies-scripts, which the ubi9 builder image already has.
+RUN update-crypto-policies --set DEFAULT:PQ && \
     cp -a /etc/crypto-policies/. /mnt/rootfs/etc/crypto-policies/
 
 # ART/doozer replaces this with the rhel-9-micro stream from ocp-build-data at rebase time
