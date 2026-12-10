@@ -35,13 +35,12 @@ COPY --from=target-base / /mnt/rootfs
 RUN rpm --root /mnt/rootfs --import /etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release
 # Install the systemd package which provides journalctl required by journald receiver and add user to systemd-journal group.
 # https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/journaldreceiver
-RUN dnf install --installroot=/mnt/rootfs --releasever=9 --setopt=install_weak_deps=false --setopt=reposdir=/etc/yum.repos.d --nodocs -y systemd && \
+# Enable post-quantum cryptography (ML-KEM) via DEFAULT:PQ crypto policy (https://redhat.atlassian.net/browse/OCPSTRAT-3113)
+RUN dnf install --installroot=/mnt/rootfs --releasever=9 --setopt=install_weak_deps=false --setopt=reposdir=/etc/yum.repos.d --nodocs -y systemd  crypto-policies-scripts && \
+    update-crypto-policies --set DEFAULT:PQ && \
+    cp -a /etc/crypto-policies/. /mnt/rootfs/etc/crypto-policies/ && \
     dnf clean all && \
     rm -rf /mnt/rootfs/var/cache/*
-# Enable post-quantum cryptography (ML-KEM) via DEFAULT:PQ crypto policy (https://redhat.atlassian.net/browse/OCPSTRAT-3113)
-RUN dnf install --nodocs -y crypto-policies-scripts && \
-    update-crypto-policies --set DEFAULT:PQ && \
-    cp -a /etc/crypto-policies/. /mnt/rootfs/etc/crypto-policies/
 
 # ART/doozer replaces this with the rhel-9-micro stream from ocp-build-data at rebase time
 FROM registry.redhat.io/ubi9/ubi-micro
